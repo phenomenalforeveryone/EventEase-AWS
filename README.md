@@ -1,23 +1,45 @@
 # EventEase
 ### AWS-Based Scalable Event Management and Booking Platform
 
+<p align="center">
+  <strong>Discover Events. Connect. Experience More.</strong>
+</p>
+
 EventEase is a full-stack event discovery and booking platform designed to simplify event discovery, event management, and online ticket booking.
 
-The platform provides dedicated functionalities for users, event organizers, and administrators. It combines React, Node.js, Express, MongoDB, and AWS cloud services to deliver an integrated event management experience.
+The platform provides dedicated functionalities for users, event organizers, and administrators. It combines modern web technologies with AWS cloud infrastructure to deliver an integrated and scalable event management experience.
 
 ---
 
-## Project Overview
+## 🌐 Live Application
 
-EventEase provides a centralized platform where users can discover events, view event details, book tickets, manage bookings, and receive notifications.
+**Live Website:** [EventEase – Open Application](http://EventEase-ALB-2094708659.ap-south-1.elb.amazonaws.com)
+
+**GitHub Repository:** [EventEase-AWS](https://github.com/phenomenalforeveryone/EventEase-AWS)
+
+The application is deployed on AWS and accessed through an Amazon Elastic Load Balancer (ALB).
+
+---
+
+## 📌 Project Overview
+
+EventEase provides a centralized platform where users can discover events, view event details, book tickets, manage their bookings, and receive notifications.
 
 Event organizers can create and manage events, monitor attendees, and access analytics, while administrators can manage platform activities and event listings.
 
-The backend is deployed on Amazon EC2, with Amazon S3 integrated for event poster storage.
+The application uses:
+- React.js and Vite for the frontend.
+- Node.js and Express.js for the backend.
+- MongoDB for application data.
+- Amazon EC2 for backend deployment.
+- Amazon S3 for event poster storage.
+- AWS IAM for secure access to AWS resources.
 
-## Key Features
+---
 
-### User Module
+## ✨ Key Features
+
+### 👤 User Module
 - User registration and login.
 - Browse and discover events.
 - View detailed event information.
@@ -27,14 +49,14 @@ The backend is deployed on Amazon EC2, with Amazon S3 integrated for event poste
 - Receive notifications.
 - Manage user profiles.
 
-### Organizer Module
+### 🎯 Organizer Module
 - Create and manage events.
 - Edit event information.
 - Manage event attendees.
 - Organizer dashboard.
 - Event analytics.
 
-### Administrator Module
+### 🛡️ Administrator Module
 - Admin dashboard.
 - Event management.
 - Review and manage event listings.
@@ -42,14 +64,19 @@ The backend is deployed on Amazon EC2, with Amazon S3 integrated for event poste
 
 ---
 
-## Technology Stack
+## 🛠️ Technology Stack
 
-| Layer | Technologies |
+| Component | Technology |
 |---|---|
-| Frontend | React.js, Vite, CSS |
-| Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose |
-| Authentication | JWT, bcryptjs |
+| Frontend | React.js |
+| Frontend Build Tool | Vite |
+| Styling | CSS |
+| Backend | Node.js |
+| Backend Framework | Express.js |
+| Database | MongoDB |
+| ODM | Mongoose |
+| Authentication | JWT |
+| Password Hashing | bcryptjs |
 | API Communication | Axios |
 | File Upload | Multer |
 | Cloud Hosting | Amazon EC2 |
@@ -59,21 +86,27 @@ The backend is deployed on Amazon EC2, with Amazon S3 integrated for event poste
 
 ---
 
-## AWS Cloud Services
+## ☁️ AWS Cloud Services
 
 ### 1. Amazon EC2 – Application Hosting
 
-The EventEase backend is deployed on an Amazon EC2 instance.
+The EventEase backend application is deployed on an Amazon EC2 instance.
 
-- Instance Name: EventEase-Backend-Linux
+**Configuration:**
+- Instance Name: `EventEase-Backend-Linux`
 - Operating System: Amazon Linux 2023
-- Instance Type: t3.micro
-- Region: ap-south-1 (Mumbai)
-- Runtime Environment: Node.js
+- Instance Type: `t3.micro`
+- AWS Region: `ap-south-1` (Mumbai)
+- Runtime: Node.js
+- Backend Framework: Express.js
+
+Amazon EC2 provides the compute environment for running the EventEase backend application.
 
 ### 2. Amazon S3 – Object Storage
 
 Amazon S3 is integrated to store event posters and uploaded images.
+
+**S3 Bucket:** `eventease-assets-2026-urvi`
 
 Implemented functionality:
 - Upload event posters to S3.
@@ -81,67 +114,45 @@ Implemented functionality:
 - Delete stored objects when required.
 - Support existing local and external image paths.
 
-**S3 Bucket:** `eventease-assets-2026-urvi`
-
 ### 3. AWS IAM – Identity and Access Management
 
-An IAM role named `EventEase-EC2-Role` is configured for the EC2 instance.
+An IAM role named `EventEase-EC2-Role` is configured and associated with the EC2 instance.
 
 The application uses IAM-based access through the AWS SDK credential provider mechanism instead of hardcoding AWS access keys.
 
+This allows the EC2 application to access authorized AWS resources securely.
+
+### 4. Amazon Elastic Load Balancing – Application Access
+
+The application is accessed through the following load balancer endpoint:
+
+`EventEase-ALB-2094708659.ap-south-1.elb.amazonaws.com`
+
+The load balancer provides the application entry point for incoming website traffic.
+
 ---
 
-## System Architecture
+## 🏗️ AWS Architecture Diagram
 
 EventEase follows a three-tier application architecture consisting of the presentation layer, application layer, and data and storage layer.
 
-### AWS Architecture Diagram
+### Architecture Overview
 
-```mermaid
-flowchart TB
-    U["Users / Organizers / Admins"]
-    FE["React.js Frontend"]
-    EC2["Amazon EC2<br/>Amazon Linux 2023<br/>Node.js + Express"]
-    IAM["AWS IAM Role<br/>EventEase-EC2-Role"]
-    DB[("MongoDB Database")]
-    S3[("Amazon S3<br/>EventEase Assets Bucket")]
-
-    U --> FE
-    FE -->|"REST API Requests"| EC2
-    EC2 -->|"Database Operations"| DB
-    EC2 -->|"Upload / Delete / Retrieve Objects"| S3
-    IAM -.->|"AWS Permissions"| EC2
-```
+![EventEase AWS Architecture](eventease-architecture.png)
 
 ### Application Workflow
 
-1. Users interact with the React frontend.
-2. Frontend communicates with the Express backend through REST APIs.
-3. Backend processes authentication, event management, and booking requests.
-4. MongoDB handles application data.
-5. Amazon S3 stores event poster images.
-6. IAM provides authorized AWS access to the EC2 application.
+1. Users, organizers, and administrators access the EventEase frontend.
+2. The React frontend communicates with the backend through REST API requests.
+3. The Node.js and Express backend processes authentication, event management, and booking operations.
+4. MongoDB handles application data and database operations.
+5. Amazon S3 stores event posters and uploaded images.
+6. AWS IAM provides authorized access to AWS resources for the EC2 application.
+7. The application is accessed through the configured Elastic Load Balancer endpoint.
 
 ---
 
-## Application Screenshots
-
-The following screenshots can be added to showcase the working application.
-
-| Module | Screenshot |
-|---|---|
-| Home / Event Discovery | Add event discovery screenshot |
-| User Dashboard | Add user dashboard screenshot |
-| Event Details | Add event details screenshot |
-| Organizer Dashboard | Add organizer dashboard screenshot |
-| Admin Dashboard | Add admin dashboard screenshot |
-| Booking Management | Add booking screenshot |
-
-*Screenshots will be added to the repository as project documentation.*
-
----
-
-## Project Structure
+## 📂 Project Structure
 
 ```text
 EventEase-AWS/
@@ -151,15 +162,18 @@ EventEase-AWS/
 │   │   ├── config/
 │   │   │   ├── db.js
 │   │   │   └── s3.js
+│   │   │
 │   │   ├── controllers/
 │   │   ├── middlewares/
 │   │   ├── models/
 │   │   ├── routes/
 │   │   ├── services/
 │   │   │   └── s3.service.js
+│   │   │
 │   │   └── app.js
 │   │
 │   ├── server.js
+│   ├── seedAdmin.js
 │   ├── package.json
 │   └── .env.example
 │
@@ -170,24 +184,26 @@ EventEase-AWS/
 │   │   ├── pages/
 │   │   └── services/
 │   │
+│   ├── public/
 │   ├── package.json
 │   └── .env.example
 │
+├── eventease-architecture.png
 └── README.md
 ```
 
 ---
 
-## Installation and Setup
+## ⚙️ Installation and Setup
 
 ### Prerequisites
 
-- Node.js and npm
-- MongoDB connection
-- AWS account
-- Git
+- Node.js and npm.
+- MongoDB connection.
+- AWS account.
+- Git.
 
-### 1. Clone Repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/phenomenalforeveryone/EventEase-AWS.git
@@ -197,14 +213,16 @@ cd EventEase-AWS
 
 ### 2. Backend Setup
 
+Navigate to the backend directory:
+
 ```bash
 cd backend
 npm install
 ```
 
-Create a `.env` file using `.env.example`.
+Create a `.env` file using the provided `.env.example` template.
 
-Configure the following variables:
+Configure the following environment variables:
 
 ```env
 PORT=5000
@@ -213,11 +231,12 @@ MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_long_random_secret
 JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
+
 AWS_REGION=ap-south-1
 S3_BUCKET=your_s3_bucket_name
 ```
 
-Configure AWS access securely. For EC2 deployment, use the appropriate IAM instance role.
+For AWS deployment, configure appropriate IAM permissions and use the EC2 instance role.
 
 Start the backend:
 
@@ -240,7 +259,9 @@ Create a `.env` file:
 VITE_API_URL=/api
 ```
 
-Start the frontend:
+Configure the API base URL according to your local or production deployment setup.
+
+Start the frontend development server:
 
 ```bash
 npm run dev
@@ -248,15 +269,17 @@ npm run dev
 
 ### 4. Production Build
 
+To generate the frontend production build:
+
 ```bash
 npm run build
 ```
 
 ---
 
-## Security Implementation
+## 🔐 Security Implementation
 
-The application includes:
+The backend incorporates the following security mechanisms:
 
 - JWT-based authentication.
 - Password hashing using bcryptjs.
@@ -267,37 +290,70 @@ The application includes:
 - Environment-based configuration.
 - IAM-based AWS access for EC2.
 
-Sensitive environment files and credentials should never be committed to the repository.
+**Security Note:** Actual environment files, AWS credentials, passwords, and other sensitive information must never be committed to the GitHub repository.
 
 ---
 
-## Future Enhancements
+## 🚀 Deployment
 
-- Automated cloud deployment pipeline.
-- Enhanced monitoring and logging.
+The EventEase backend is deployed on Amazon EC2 using Amazon Linux 2023.
+
+Amazon S3 is integrated for event poster storage, while MongoDB is used for application data management.
+
+The application is accessible through the configured Amazon Elastic Load Balancer endpoint.
+
+The frontend uses Vite for production builds.
+
+---
+
+## 🔮 Future Enhancements
+
+- Automated CI/CD deployment pipeline.
+- Enhanced application monitoring and logging.
 - Improved scalability and performance.
 - Additional payment gateway integration.
 - Enhanced analytics and reporting.
 
 ---
 
-## Project Information
+## 📸 Application Screenshots
 
-**Project Name:** EventEase
+Screenshots of the following application modules can be added to showcase the working platform:
 
-**Project Category:** AWS Cloud Computing Capstone Project
-
-**Project Type:** Full-Stack Web Application
-
-**Primary Focus:** Cloud Deployment, Event Management, Online Booking, and AWS Integration.
-
-**GitHub Repository:**  
-https://github.com/phenomenalforeveryone/EventEase-AWS
-
-**Branch:** main
+- Event Discovery Page.
+- User Dashboard.
+- Event Details Page.
+- Organizer Dashboard.
+- Admin Dashboard.
+- Booking Management.
+- User Profile.
 
 ---
 
-### EventEase
-*Discover Events. Connect. Experience More.*
+## 📋 Project Information
 
+| Detail | Information |
+|---|---|
+| Project Name | EventEase |
+| Project Category | AWS Cloud Computing Capstone |
+| Project Type | Full-Stack Web Application |
+| Frontend | React.js + Vite |
+| Backend | Node.js + Express.js |
+| Database | MongoDB |
+| Cloud Platform | Amazon Web Services |
+| Repository | EventEase-AWS |
+| Primary Focus | Cloud Deployment and Event Management |
+
+---
+
+## 🔗 Project Links
+
+- **Live Application:** http://EventEase-ALB-2094708659.ap-south-1.elb.amazonaws.com
+- **GitHub Repository:** https://github.com/phenomenalforeveryone/EventEase-AWS
+
+---
+
+<p align="center">
+  <strong>EventEase</strong><br/>
+  Discover Events. Connect. Experience More.
+</p>
