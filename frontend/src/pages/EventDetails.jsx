@@ -90,7 +90,7 @@ export default function EventDetails() {
   const image = event?.poster
     ? event.poster.startsWith("http")
       ? event.poster
-      : `http://localhost:5000${event.poster}`
+      : `${event.poster}`
     : "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1400";
 
   const organizerName =

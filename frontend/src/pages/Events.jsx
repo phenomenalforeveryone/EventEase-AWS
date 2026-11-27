@@ -283,7 +283,7 @@ export default function Events() {
   src={
     event.poster?.startsWith("http")
       ? event.poster
-      : `http://localhost:5000${event.poster}`
+      : `${event.poster}`
   }
   alt={event.title}
 />

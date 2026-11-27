@@ -2,6 +2,12 @@
 const Event = require("../models/Event");
 const User = require("../models/User");
 
+const {
+  uploadToS3,
+  deleteFromS3,
+  addPosterUrl
+} = require("../services/s3.service");
+
 // Parse tags sent as JSON or comma-separated text
 const parseTags = (tags) => {
   if (!tags) return [];
@@ -28,6 +34,8 @@ const parseTags = (tags) => {
 
 // Create a new event
 exports.createEvent = async (req, res) => {
+  let uploadedPoster = "";
+
   try {
     const user = await User.findById(req.user._id);
 
@@ -95,18 +103,16 @@ exports.createEvent = async (req, res) => {
       });
     }
 
-    const parsedTags = parseTags(tags);
-
-    const posterPath = req.file
-      ? `/uploads/${req.file.filename}`
-      : "";
+    if (req.file) {
+      uploadedPoster = await uploadToS3(req.file);
+    }
 
     const event = await Event.create({
       title: title.trim(),
       description: description.trim(),
       category,
-      tags: parsedTags,
-      poster: posterPath,
+      tags: parseTags(tags),
+      poster: uploadedPoster,
       organizer: user._id,
       venue: venue.trim(),
       location: location.trim(),
@@ -118,12 +124,20 @@ exports.createEvent = async (req, res) => {
       approvalStatus: "pending"
     });
 
+    const eventWithPoster = await addPosterUrl(event);
+
     return res.status(201).json({
       success: true,
       message: "Event submitted for admin approval.",
-      event
+      event: eventWithPoster
     });
   } catch (error) {
+    if (uploadedPoster) {
+      await deleteFromS3(uploadedPoster).catch((deleteError) => {
+        console.error("S3 cleanup failed:", deleteError.message);
+      });
+    }
+
     console.error("Create event error:", error);
 
     return res.status(500).json({
@@ -180,13 +194,17 @@ exports.getEvents = async (req, res) => {
       Event.countDocuments(filter)
     ]);
 
+    const eventsWithPosters = await Promise.all(
+      events.map((event) => addPosterUrl(event))
+    );
+
     return res.status(200).json({
       success: true,
       count: events.length,
       total,
       page: currentPage,
       totalPages: Math.ceil(total / pageLimit),
-      events
+      events: eventsWithPosters
     });
   } catch (error) {
     console.error("Get events error:", error);
@@ -216,7 +234,7 @@ exports.getEventById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      event
+      event: await addPosterUrl(event)
     });
   } catch (error) {
     return res.status(500).json({
@@ -229,6 +247,8 @@ exports.getEventById = async (req, res) => {
 
 // Update an event owned by the organizer
 exports.updateEvent = async (req, res) => {
+  let uploadedPoster = "";
+
   try {
     const event = await Event.findOne({
       _id: req.params.id,
@@ -241,6 +261,9 @@ exports.updateEvent = async (req, res) => {
         message: "Event not found or access denied."
       });
     }
+
+    // Keep the existing poster reference before replacing it
+    const oldPoster = event.poster;
 
     const allowedFields = [
       "title",
@@ -269,9 +292,10 @@ exports.updateEvent = async (req, res) => {
       event.tags = parseTags(updates.tags);
     }
 
-    // Replace poster only when a new file is uploaded
+    // Upload a replacement poster to S3 when provided
     if (req.file) {
-      event.poster = `/uploads/${req.file.filename}`;
+      uploadedPoster = await uploadToS3(req.file);
+      event.poster = uploadedPoster;
     }
 
     if (
@@ -281,6 +305,10 @@ exports.updateEvent = async (req, res) => {
       !event.venue ||
       !event.location
     ) {
+      if (uploadedPoster) {
+        await deleteFromS3(uploadedPoster).catch(() => {});
+      }
+
       return res.status(400).json({
         success: false,
         message: "Please provide all required event details."
@@ -292,42 +320,54 @@ exports.updateEvent = async (req, res) => {
       isNaN(new Date(event.endDate).getTime()) ||
       new Date(event.endDate) <= new Date(event.startDate)
     ) {
+      if (uploadedPoster) {
+        await deleteFromS3(uploadedPoster).catch(() => {});
+      }
+
       return res.status(400).json({
         success: false,
-        message: "Invalid event dates."
+        message: "Please provide valid event dates."
       });
     }
-
-    const bookedSeats = event.capacity - event.availableSeats;
 
     if (
       !Number.isFinite(Number(event.ticketPrice)) ||
-      Number(event.ticketPrice) < 0 ||
       !Number.isInteger(Number(event.capacity)) ||
-      Number(event.capacity) < 1 ||
-      Number(event.capacity) < bookedSeats
+      Number(event.ticketPrice) < 0 ||
+      Number(event.capacity) < 1
     ) {
+      if (uploadedPoster) {
+        await deleteFromS3(uploadedPoster).catch(() => {});
+      }
+
       return res.status(400).json({
         success: false,
-        message: "Invalid price or capacity cannot be below booked seats."
+        message: "Invalid ticket price or capacity."
       });
     }
 
-    event.ticketPrice = Number(event.ticketPrice);
-    event.capacity = Number(event.capacity);
-    event.availableSeats = event.capacity - bookedSeats;
-
-    // Updated events require admin approval again
-    event.approvalStatus = "pending";
-
     await event.save();
+
+    // Delete the previous S3 poster only after the database save succeeds
+    if (req.file && oldPoster) {
+      await deleteFromS3(oldPoster).catch((error) => {
+        console.error("Old poster deletion failed:", error.message);
+      });
+    }
 
     return res.status(200).json({
       success: true,
-      message: "Event updated and sent for approval.",
-      event
+      message: "Event updated successfully.",
+      event: await addPosterUrl(event)
     });
   } catch (error) {
+    // Clean up a newly uploaded object if the update fails
+    if (uploadedPoster) {
+      await deleteFromS3(uploadedPoster).catch((deleteError) => {
+        console.error("New poster cleanup failed:", deleteError.message);
+      });
+    }
+
     console.error("Update event error:", error);
 
     return res.status(500).json({
@@ -353,13 +393,23 @@ exports.deleteEvent = async (req, res) => {
       });
     }
 
-    await event.deleteOne();
+    const poster = event.poster;
+
+    await Event.findByIdAndDelete(event._id);
+
+    if (poster) {
+      await deleteFromS3(poster).catch((error) => {
+        console.error("Poster deletion from S3 failed:", error.message);
+      });
+    }
 
     return res.status(200).json({
       success: true,
       message: "Event deleted successfully."
     });
   } catch (error) {
+    console.error("Delete event error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Failed to delete event.",
@@ -375,12 +425,18 @@ exports.getMyEvents = async (req, res) => {
       organizer: req.user._id
     }).sort({ createdAt: -1 });
 
+    const eventsWithPosters = await Promise.all(
+      events.map((event) => addPosterUrl(event))
+    );
+
     return res.status(200).json({
       success: true,
       count: events.length,
-      events
+      events: eventsWithPosters
     });
   } catch (error) {
+    console.error("Get my events error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Failed to fetch your events.",

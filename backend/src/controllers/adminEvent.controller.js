@@ -3,6 +3,8 @@ const mongoose = require("mongoose");
 const Event = require("../models/Event");
 const Notification = require("../models/Notification");
 
+const { addPosterUrl } = require("../services/s3.service");
+
 // Get all events awaiting admin approval
 exports.getPendingEvents = async (req, res) => {
   try {
@@ -10,10 +12,14 @@ exports.getPendingEvents = async (req, res) => {
       .populate("organizer", "name email")
       .sort({ createdAt: -1 });
 
+    const eventsWithPosters = await Promise.all(
+      events.map((event) => addPosterUrl(event))
+    );
+
     return res.status(200).json({
       success: true,
       count: events.length,
-      events
+      events: eventsWithPosters
     });
   } catch (error) {
     console.error("Get pending events error:", error);
@@ -84,7 +90,7 @@ exports.reviewEvent = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: `Event ${action === "approve" ? "approved" : "rejected"} successfully.`,
-      event
+      event: await addPosterUrl(event)
     });
 
   } catch (error) {

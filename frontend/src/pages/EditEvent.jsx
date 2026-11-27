@@ -391,7 +391,7 @@ export default function EditEvent() {
                   src={
                     currentPoster.startsWith("http")
                       ? currentPoster
-                      : `http://localhost:5000${currentPoster}`
+                      : `${currentPoster}`
                   }
                   alt="Current event poster"
                 />

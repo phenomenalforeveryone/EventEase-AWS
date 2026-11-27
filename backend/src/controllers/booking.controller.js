@@ -4,6 +4,7 @@ const Event = require("../models/Event");
 const Notification = require("../models/Notification");
 const crypto = require("crypto");
 const generateQR = require("../utils/generateQR");
+const { addPosterUrl } = require("../services/s3.service");
 
 // Book tickets
 exports.createBooking = async (req, res) => {
@@ -83,6 +84,7 @@ exports.createBooking = async (req, res) => {
   }
 };
 
+
 // Get logged-in user's bookings
 exports.getMyBookings = async (req, res) => {
   try {
@@ -92,10 +94,22 @@ exports.getMyBookings = async (req, res) => {
       .populate("event")
       .sort({ createdAt: -1 });
 
+    const bookingsWithPosters = await Promise.all(
+      bookings.map(async (booking) => {
+        const bookingData = booking.toObject();
+
+        if (bookingData.event) {
+          bookingData.event = await addPosterUrl(bookingData.event);
+        }
+
+        return bookingData;
+      })
+    );
+
     res.status(200).json({
       success: true,
-      count: bookings.length,
-      bookings
+      count: bookingsWithPosters.length,
+      bookings: bookingsWithPosters
     });
   } catch (error) {
     res.status(500).json({

@@ -57,7 +57,7 @@ const getPosterUrl = (poster) => {
 
   if (poster.startsWith("http")) return poster;
 
-  return `http://localhost:5000${poster.startsWith("/") ? "" : "/"}${poster}`;
+  return `${poster.startsWith("/") ? "" : "/"}${poster}`;
 };
 
 export default function SavedEvents() {
